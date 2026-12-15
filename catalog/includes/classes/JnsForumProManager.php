@@ -496,9 +496,12 @@ class JnsForumProManager
             . "   ON cd.categories_id = c.categories_id AND cd.language_id = 1"
             . " WHERE cd.categories_name = '" . zen_db_input($catName) . "' LIMIT 1");
         if ($cat->EOF) {
+            // categories_status = 0 keeps the plan category out of the
+            // store header/catalog navigation; plan products stay active
+            // and buyable from the Go Pro page inside the Floorum.
             $db->Execute("INSERT INTO " . DB_PREFIX . "categories"
                 . " (categories_image, parent_id, sort_order, date_added, categories_status)"
-                . " VALUES ('', 0, 999, NOW(), 1)");
+                . " VALUES ('', 0, 999, NOW(), 0)");
             $catId = (int)$db->Insert_ID();
             $db->Execute("INSERT INTO " . DB_PREFIX . "categories_description"
                 . " (categories_id, language_id, categories_name, categories_description)"
@@ -507,6 +510,10 @@ class JnsForumProManager
             $messages[] = "Created category \"$catName\" (#$catId).";
         } else {
             $catId = (int)$cat->fields['categories_id'];
+            // Keep the plan category hidden from store navigation on
+            // every sync, even if it was created visible by an older build.
+            $db->Execute("UPDATE " . DB_PREFIX . "categories"
+                . " SET categories_status = 0 WHERE categories_id = $catId");
         }
         foreach (self::plans(false) as $plan) {
             $model = self::productModel($plan['plan_code']);

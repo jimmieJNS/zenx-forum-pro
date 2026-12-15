@@ -38,8 +38,10 @@ subscriptions (profiles with no Pro history keep their manual flags).
 ## Storefront
 `index.php?main_page=forum_pro` — plan cards with buy links, the
 logged-in installer's Pro status/expiry, how activation works, and
-currently featured installers. A "Go Pro" link is added to the Floorum
-nav automatically.
+currently featured installers. A "Go Pro" link is added inside the
+Floorum nav only — never to the store header/catalog navigation. The
+plan-products category is kept disabled (hidden) for the same reason;
+plan products remain buyable from the Go Pro page.
 
 ## Install
 Requires the free **zenX Floorum** (JnsFloorum) plugin. Copy

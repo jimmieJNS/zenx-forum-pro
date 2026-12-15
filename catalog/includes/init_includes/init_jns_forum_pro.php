@@ -36,8 +36,15 @@ if ($forumProPage === 'floorum') {
         $link = '<a data-forum-pro-link="1" href="'
             . htmlspecialchars($forumProUrl, ENT_QUOTES, 'UTF-8')
             . '" style="color:#ffd9a8;font-weight:800">Go Pro</a>';
-        // Floorum nav ends with </div></nav>; fall back to launch bar.
-        $pos = strpos($html, '</div></nav>');
+        // Insert inside the Floorum nav only. Do NOT match the first
+        // </div></nav> in the document: on most templates that is the
+        // store header/utility nav, which would expose Go Pro outside
+        // the Floorum. Anchor on the Floorum nav markup, then its close.
+        $navStart = strpos($html, '<nav class="main">');
+        if ($navStart === false) {
+            return $html;
+        }
+        $pos = strpos($html, '</div></nav>', $navStart);
         if ($pos !== false) {
             return substr($html, 0, $pos) . $link . substr($html, $pos);
         }
