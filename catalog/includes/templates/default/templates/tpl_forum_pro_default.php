@@ -1,6 +1,6 @@
 <?php
 $forumProCss = glob(DIR_FS_CATALOG
-    . 'zc_plugins/JnsForumPro/*/catalog/includes/templates/default/css/stylesheet_forum_pro.css');
+    . 'zc_plugins/ZenxForumPro/*/catalog/includes/templates/default/css/stylesheet_forum_pro.css');
 $forumProCssUrl = $forumProCss
     ? str_replace(DIR_FS_CATALOG, DIR_WS_CATALOG, $forumProCss[0]) : '';
 $forumProStore = defined('STORE_NAME') && STORE_NAME !== '' ? STORE_NAME : 'the store';

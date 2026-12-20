@@ -44,9 +44,9 @@ plan-products category is kept disabled (hidden) for the same reason;
 plan products remain buyable from the Go Pro page.
 
 ## Install
-Requires the free **zenX Floorum** (JnsFloorum) plugin. Copy
-`JnsForumPro` into `zc_plugins/` (so the plugin lives at
-`zc_plugins/JnsForumPro/v1.0.0/`), then Admin > Modules > Plugin
+Requires the free **zenX Floorum** (ZenxFloorum) plugin. Copy
+`ZenxForumPro` into `zc_plugins/` (so the plugin lives at
+`zc_plugins/ZenxForumPro/v1.0.1/`), then Admin > Modules > Plugin
 Manager > Install. Then Tools > zenX Forum Pro > Create/link plan
 products, and set your prices.
 
@@ -67,7 +67,7 @@ DROP TABLE IF EXISTS zenx_forum_pro_plans,
   zenx_forum_pro_subscriptions, zenx_forum_pro_lead_alerts;
 ```
 (Use your DB_PREFIX if your store has one.) Then delete
-`zc_plugins/JnsForumPro` and the `ZENX-PRO-*` catalog products/category
+`zc_plugins/ZenxForumPro` and the `ZENX-PRO-*` catalog products/category
 if created.
 
 ## External services
@@ -83,3 +83,4 @@ into Pro tables.
 
 ## License
 GPL-2.0.
+

@@ -19,11 +19,11 @@
  * active subscriptions. A profile with no Pro history keeps whatever
  * manual flags the store set in zenX Floorum moderation.
  *
- * Requires zenX Floorum (JnsFloorum). Without it this module stays
+ * Requires zenX Floorum (ZenxFloorum). Without it this module stays
  * inert and the admin page explains what is missing. No external
  * services; email uses the store's own mail settings.
  */
-class JnsForumProManager
+class ZenxForumProManager
 {
     public static function table(string $name): string
     {
@@ -390,7 +390,7 @@ class JnsForumProManager
     {
         global $db;
         if (!self::floorumInstalled()
-            || !class_exists('JnsFloorumManager')) {
+            || !class_exists('ZenxFloorumManager')) {
             return 0;
         }
         $jobs = $db->Execute("SELECT * FROM " . self::floorumTable('jobs')
@@ -427,10 +427,10 @@ class JnsForumProManager
                 }
                 $radius = (int)$sub['radius_miles'] > 0 ? (int)$sub['radius_miles']
                     : (int)self::setting('ZENX_FORUM_PRO_DEFAULT_RADIUS');
-                $miles = JnsFloorumManager::milesBetween((string)$job['zip'], (string)$sub['base_zip']);
+                $miles = ZenxFloorumManager::milesBetween((string)$job['zip'], (string)$sub['base_zip']);
                 $near = $miles !== null
                     ? $miles <= $radius
-                    : JnsFloorumManager::zipRank((string)$job['zip'], (string)$sub['base_zip']) <= 1;
+                    : ZenxFloorumManager::zipRank((string)$job['zip'], (string)$sub['base_zip']) <= 1;
                 if (!$near) {
                     $subs->MoveNext();
                     continue;
@@ -456,7 +456,7 @@ class JnsForumProManager
                         . " WHERE customers_id = " . (int)$sub['customers_id'] . " LIMIT 1");
                     $toEmail = $cust->EOF ? '' : (string)$cust->fields['customers_email_address'];
                 }
-                JnsFloorumManager::notify((string)$sub['business_name'], $toEmail, $subject, $body);
+                ZenxFloorumManager::notify((string)$sub['business_name'], $toEmail, $subject, $body);
                 $db->Execute("INSERT IGNORE INTO " . self::table('lead_alerts')
                     . " (job_id, profile_id, subscription_id, channel, date_added) VALUES ("
                     . (int)$job['job_id'] . ", $profileId, " . (int)$sub['subscription_id']
@@ -556,3 +556,6 @@ class JnsForumProManager
         return $messages;
     }
 }
+
+// Legacy class alias for cross-plugin/template references (dual-read).
+if (!class_exists('JnsForumProManager', false)) class_alias('ZenxForumProManager', 'JnsForumProManager');

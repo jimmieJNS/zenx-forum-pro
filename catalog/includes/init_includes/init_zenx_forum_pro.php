@@ -14,17 +14,23 @@ $forumProPage = (string)($_GET['main_page'] ?? '');
 if (!in_array($forumProPage, ['floorum', 'forum_pro'], true)) {
     return;
 }
-require_once dirname(__DIR__) . '/classes/JnsForumProManager.php';
-if (!JnsForumProManager::enabled() || !JnsForumProManager::floorumInstalled()) {
+require_once dirname(__DIR__) . '/classes/ZenxForumProManager.php';
+if (!ZenxForumProManager::enabled() || !ZenxForumProManager::floorumInstalled()) {
     return;
 }
 // Floorum manager class is needed for distance + email helpers.
 $forumProFloorumFiles = glob(DIR_FS_CATALOG
-    . 'zc_plugins/JnsFloorum/*/catalog/includes/classes/JnsFloorumManager.php');
+    . 'zc_plugins/ZenxFloorum/*/catalog/includes/classes/ZenxFloorumManager.php');
+if (!$forumProFloorumFiles) { // legacy Floorum dual-read
+    $forumProFloorumFiles = glob(DIR_FS_CATALOG . 'zc_plugins/JnsFloorum/*/catalog/includes/classes/JnsFloorumManager.php');
+}
 if ($forumProFloorumFiles) {
     require_once $forumProFloorumFiles[0];
+    if (!class_exists('ZenxFloorumManager', false) && class_exists('JnsFloorumManager', false)) {
+        class_alias('JnsFloorumManager', 'ZenxFloorumManager');
+    }
 }
-JnsForumProManager::housekeeping();
+ZenxForumProManager::housekeeping();
 
 if ($forumProPage === 'floorum') {
     $forumProUrl = zen_href_link('forum_pro', '', 'SSL');

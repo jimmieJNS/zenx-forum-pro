@@ -2,17 +2,23 @@
 /** Tools > zenX Forum Pro: plans, products, manual activation, subs. */
 require 'includes/application_top.php';
 global $db, $messageStack;
-require_once dirname(__DIR__) . '/catalog/includes/classes/JnsForumProManager.php';
+require_once dirname(__DIR__) . '/catalog/includes/classes/ZenxForumProManager.php';
 $floorumFiles = glob(DIR_FS_CATALOG
-    . 'zc_plugins/JnsFloorum/*/catalog/includes/classes/JnsFloorumManager.php');
+    . 'zc_plugins/ZenxFloorum/*/catalog/includes/classes/ZenxFloorumManager.php');
+if (!$floorumFiles) { // legacy Floorum dual-read
+    $floorumFiles = glob(DIR_FS_CATALOG . 'zc_plugins/JnsFloorum/*/catalog/includes/classes/JnsFloorumManager.php');
+}
 if ($floorumFiles) {
     require_once $floorumFiles[0];
+    if (!class_exists('ZenxFloorumManager', false) && class_exists('JnsFloorumManager', false)) {
+        class_alias('JnsFloorumManager', 'ZenxFloorumManager');
+    }
 }
-JnsForumProManager::ensureSchema();
+ZenxForumProManager::ensureSchema();
 $e = static fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 $tokenField = '<input type="hidden" name="securityToken" value="'
     . $e($_SESSION['securityToken'] ?? '') . '">';
-$floorumOk = JnsForumProManager::floorumInstalled();
+$floorumOk = ZenxForumProManager::floorumInstalled();
 
 function forum_pro_save_setting(string $key, string $value): void
 {
@@ -39,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals((string)($_SESSION['securityToken'] ?? ''),
         (string)($_POST['securityToken'] ?? ''))) {
         $messageStack->add_session('Security token mismatch.', 'error');
-        zen_redirect(zen_href_link(FILENAME_JNS_FORUM_PRO));
+        zen_redirect(zen_href_link(FILENAME_ZENX_FORUM_PRO));
     }
     $action = (string)($_POST['pro_action'] ?? '');
     if ($action === 'settings') {
@@ -54,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $messageStack->add_session('Forum Pro settings saved.', 'success');
     } elseif ($action === 'plan_save') {
         $planId = (int)($_POST['plan_id'] ?? 0);
-        $db->Execute("UPDATE " . JnsForumProManager::table('plans') . " SET"
+        $db->Execute("UPDATE " . ZenxForumProManager::table('plans') . " SET"
             . " title = '" . zen_db_input(trim((string)($_POST['title'] ?? ''))) . "',"
             . " description = '" . zen_db_input(trim((string)($_POST['description'] ?? ''))) . "',"
             . " price = " . max(0, (float)($_POST['price'] ?? 0)) . ","
@@ -67,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             . " WHERE plan_id = $planId");
         $messageStack->add_session('Plan saved. Re-run Create/link plan products to push price/name to the catalog product.', 'success');
     } elseif ($action === 'sync_products') {
-        foreach (JnsForumProManager::syncPlanProducts() as $msg) {
+        foreach (ZenxForumProManager::syncPlanProducts() as $msg) {
             $messageStack->add_session($msg, 'success');
         }
     } elseif ($action === 'grant') {
@@ -76,49 +82,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $days = max(0, (int)($_POST['days'] ?? 0));
         $source = in_array($_POST['source'] ?? '', ['manual', 'comp', 'cash', 'phone'], true)
             ? $_POST['source'] : 'manual';
-        $subId = JnsForumProManager::grant($profileId, $planCode, $days, $source, 0,
+        $subId = ZenxForumProManager::grant($profileId, $planCode, $days, $source, 0,
             max(0, (float)($_POST['amount'] ?? 0)), trim((string)($_POST['notes'] ?? '')));
         $messageStack->add_session($subId > 0
             ? 'Pro activated/extended for that installer.'
             : 'Could not activate — check the profile and plan.', $subId > 0 ? 'success' : 'error');
     } elseif ($action === 'sub_status') {
-        JnsForumProManager::setSubscriptionStatus((int)($_POST['id'] ?? 0),
+        ZenxForumProManager::setSubscriptionStatus((int)($_POST['id'] ?? 0),
             (string)($_POST['status'] ?? ''));
         $messageStack->add_session('Subscription updated; profile flags resynced.', 'success');
     } elseif ($action === 'housekeeping') {
-        $expired = JnsForumProManager::expireDue();
-        $granted = JnsForumProManager::reconcileOrders();
-        $alerts = JnsForumProManager::dispatchLeadAlerts();
+        $expired = ZenxForumProManager::expireDue();
+        $granted = ZenxForumProManager::reconcileOrders();
+        $alerts = ZenxForumProManager::dispatchLeadAlerts();
         $messageStack->add_session("Housekeeping done: $expired expired, "
             . "$granted order activation(s), $alerts lead alert(s) sent.", 'success');
     }
-    zen_redirect(zen_href_link(FILENAME_JNS_FORUM_PRO));
+    zen_redirect(zen_href_link(FILENAME_ZENX_FORUM_PRO));
 }
 
-$plans = JnsForumProManager::plans(false);
+$plans = ZenxForumProManager::plans(false);
 $profiles = [];
 $subs = [];
 $alerts = [];
 if ($floorumOk) {
     $rows = $db->Execute("SELECT profile_id, business_name, base_town, base_zip, status, featured, verified"
-        . " FROM " . JnsForumProManager::floorumTable('profiles') . " ORDER BY business_name");
+        . " FROM " . ZenxForumProManager::floorumTable('profiles') . " ORDER BY business_name");
     while (!$rows->EOF) {
         $profiles[] = $rows->fields;
         $rows->MoveNext();
     }
     $rows = $db->Execute("SELECT s.*, p.title AS plan_title, pr.business_name"
-        . " FROM " . JnsForumProManager::table('subscriptions') . " s"
-        . " LEFT JOIN " . JnsForumProManager::table('plans') . " p ON p.plan_code = s.plan_code"
-        . " LEFT JOIN " . JnsForumProManager::floorumTable('profiles') . " pr ON pr.profile_id = s.profile_id"
+        . " FROM " . ZenxForumProManager::table('subscriptions') . " s"
+        . " LEFT JOIN " . ZenxForumProManager::table('plans') . " p ON p.plan_code = s.plan_code"
+        . " LEFT JOIN " . ZenxForumProManager::floorumTable('profiles') . " pr ON pr.profile_id = s.profile_id"
         . " ORDER BY s.status = 'active' DESC, s.expires_at DESC LIMIT 100");
     while (!$rows->EOF) {
         $subs[] = $rows->fields;
         $rows->MoveNext();
     }
     $rows = $db->Execute("SELECT a.*, pr.business_name, j.title AS job_title, j.town"
-        . " FROM " . JnsForumProManager::table('lead_alerts') . " a"
-        . " LEFT JOIN " . JnsForumProManager::floorumTable('profiles') . " pr ON pr.profile_id = a.profile_id"
-        . " LEFT JOIN " . JnsForumProManager::floorumTable('jobs') . " j ON j.job_id = a.job_id"
+        . " FROM " . ZenxForumProManager::table('lead_alerts') . " a"
+        . " LEFT JOIN " . ZenxForumProManager::floorumTable('profiles') . " pr ON pr.profile_id = a.profile_id"
+        . " LEFT JOIN " . ZenxForumProManager::floorumTable('jobs') . " j ON j.job_id = a.job_id"
         . " ORDER BY a.date_added DESC LIMIT 30");
     while (!$rows->EOF) {
         $alerts[] = $rows->fields;
@@ -173,7 +179,7 @@ verified badges. Basic Floorum profiles stay free. Storefront page:
 <?php if (!$floorumOk) { ?>
 <div class="card"><h3>zenX Floorum not installed</h3>
 <p>Forum Pro is a separate add-on and needs the free <b>zenX Floorum</b>
-(JnsFloorum) plugin installed first. Plans below are seeded and ready;
+(ZenxFloorum) plugin installed first. Plans below are seeded and ready;
 activation starts working once Floorum profiles exist.</p></div>
 <?php } ?>
 <div class="stats">
@@ -183,36 +189,36 @@ activation starts working once Floorum profiles exist.</p></div>
 </div>
 
 <div class="card"><h3>Settings</h3>
-<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_FORUM_PRO); ?>">
+<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>">
 <?php echo $tokenField; ?>
 <input type="hidden" name="pro_action" value="settings">
 <label class="check"><input type="checkbox" name="ZENX_FORUM_PRO_ENABLED" value="1"<?php
-    echo JnsForumProManager::setting('ZENX_FORUM_PRO_ENABLED') === '1' ? ' checked' : ''; ?>>
+    echo ZenxForumProManager::setting('ZENX_FORUM_PRO_ENABLED') === '1' ? ' checked' : ''; ?>>
 Forum Pro enabled</label>
 <p class="hint">Off stops housekeeping (expiry, order activation, lead alerts) and the Go Pro link.</p>
 <label for="pro-statuses">Paid order statuses for auto-activation</label>
 <input class="form-control" type="text" id="pro-statuses" name="ZENX_FORUM_PRO_PAID_STATUSES"
- value="<?php echo $e(JnsForumProManager::setting('ZENX_FORUM_PRO_PAID_STATUSES')); ?>">
+ value="<?php echo $e(ZenxForumProManager::setting('ZENX_FORUM_PRO_PAID_STATUSES')); ?>">
 <p class="hint">Comma list of orders_status ids. Stock: 2 = Processing, 3 = Delivered.</p>
 <label for="pro-radius">Default lead-alert radius (miles)</label>
 <input class="form-control" type="number" min="1" id="pro-radius" name="ZENX_FORUM_PRO_DEFAULT_RADIUS"
- value="<?php echo $e(JnsForumProManager::setting('ZENX_FORUM_PRO_DEFAULT_RADIUS')); ?>">
+ value="<?php echo $e(ZenxForumProManager::setting('ZENX_FORUM_PRO_DEFAULT_RADIUS')); ?>">
 <label for="pro-cat">Plan products category name</label>
 <input class="form-control" type="text" id="pro-cat" name="ZENX_FORUM_PRO_CATEGORY_NAME"
- value="<?php echo $e(JnsForumProManager::setting('ZENX_FORUM_PRO_CATEGORY_NAME')); ?>">
+ value="<?php echo $e(ZenxForumProManager::setting('ZENX_FORUM_PRO_CATEGORY_NAME')); ?>">
 <p style="margin-top:14px"><button type="submit" class="btn btn-primary">Save settings</button></p>
 </form>
-<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_FORUM_PRO); ?>" style="display:inline-block">
+<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>" style="display:inline-block">
 <?php echo $tokenField; ?><input type="hidden" name="pro_action" value="sync_products">
 <button type="submit" class="btn btn-default">Create/link plan products for checkout</button></form>
-<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_FORUM_PRO); ?>" style="display:inline-block">
+<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>" style="display:inline-block">
 <?php echo $tokenField; ?><input type="hidden" name="pro_action" value="housekeeping">
 <button type="submit" class="btn btn-default">Run expiry / order activation / lead alerts now</button></form>
 </div>
 
 <div class="card"><h3>Plans &amp; pricing</h3>
 <?php foreach ($plans as $plan) { ?>
-<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_FORUM_PRO); ?>"
+<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>"
  style="border-bottom:1px solid #e3ebf4;padding:12px 0">
 <?php echo $tokenField; ?>
 <input type="hidden" name="pro_action" value="plan_save">
@@ -227,7 +233,7 @@ Forum Pro enabled</label>
 <div><label>Lead radius (mi)</label>
 <input class="form-control" type="number" min="0" name="radius_miles" value="<?php echo (int)$plan['radius_miles']; ?>"></div>
 <div><label>Product</label><p><?php echo (int)$plan['products_id'] > 0
-    ? $e(JnsForumProManager::productModel($plan['plan_code'])) . ' (#' . (int)$plan['products_id'] . ')'
+    ? $e(ZenxForumProManager::productModel($plan['plan_code'])) . ' (#' . (int)$plan['products_id'] . ')'
     : 'not linked yet'; ?></p></div>
 </div>
 <label>Description</label>
@@ -244,7 +250,7 @@ Forum Pro enabled</label>
 
 <div class="card"><h3>Manual activation (comp / cash / phone)</h3>
 <?php if ($profiles === []) { ?><div class="empty">No installer profiles yet.</div><?php } else { ?>
-<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_FORUM_PRO); ?>">
+<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>">
 <?php echo $tokenField; ?>
 <input type="hidden" name="pro_action" value="grant">
 <div class="planrow">
@@ -290,13 +296,13 @@ Featured/verified flags sync automatically.</p>
 <br>$<?php echo number_format((float)$s['amount_paid'], 2); ?></td>
 <td class="actions">
 <?php if ($s['status'] === 'active') { ?>
-<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_FORUM_PRO); ?>"><?php echo $tokenField; ?>
+<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>"><?php echo $tokenField; ?>
 <input type="hidden" name="pro_action" value="sub_status">
 <input type="hidden" name="id" value="<?php echo (int)$s['subscription_id']; ?>">
 <input type="hidden" name="status" value="cancelled">
 <button class="btn btn-default">Cancel</button></form>
 <?php } else { ?>
-<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_FORUM_PRO); ?>"><?php echo $tokenField; ?>
+<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>"><?php echo $tokenField; ?>
 <input type="hidden" name="pro_action" value="sub_status">
 <input type="hidden" name="id" value="<?php echo (int)$s['subscription_id']; ?>">
 <input type="hidden" name="status" value="active">
