@@ -167,6 +167,28 @@ body.zenx-admin-skin.zenx-dark .zenx-pro-admin .form-control{background:#232b36;
 .zenx-pro-admin .empty{padding:14px 4px;opacity:.8}
 .zenx-pro-admin .badge-active{background:#e6f6ee;color:#178a50;border:1px solid #a9dfc2;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
 .zenx-pro-admin .planrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.zxmg-help{border:1px solid #dbe3ec;border-radius:12px;background:#fff;color:#1c2733;padding:12px 16px;margin:14px 0}
+.zxmg-help>summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none}
+.zxmg-help>summary::-webkit-details-marker{display:none}
+.zxmg-help>summary:before{content:"\25B8 ";color:#2b6cb0}
+.zxmg-help[open]>summary:before{content:"\25BE "}
+.zxmg-help div{margin-top:8px}
+.zxmg-badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#e8eef5;color:#1b3a5c;font-size:12px;font-weight:700;white-space:nowrap}
+.zxmg-badge.good{background:#dff2e2;color:#14532d}
+.zxmg-badge.warn{background:#fdf0d3;color:#713f12}
+.zxmg-badge.bad{background:#fbe0e0;color:#7f1d1d}
+.zxmg-badge.muted{background:#e5e7eb;color:#374151}
+.zxmg-savebar{position:sticky;bottom:0;z-index:25;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #dbe3ec;border-radius:12px;padding:13px 16px;margin-top:16px;box-shadow:0 -2px 10px rgba(0,0,0,.08);color:#1c2733}
+.zxmg-unsaved{display:none;font-weight:700;color:#92400e;background:#fef3c7;border-radius:999px;padding:5px 13px}
+.zxmg-unsaved.on{display:inline-block}
+body.zenx-admin-skin.zenx-dark .zxmg-help{background:#1e242e;border-color:#39434f;color:#e2e8f0}
+body.zenx-admin-skin.zenx-dark .zxmg-badge{background:#31435a;color:#d6e7f8}
+body.zenx-admin-skin.zenx-dark .zxmg-badge.good{background:#1d4028;color:#b7e4c7}
+body.zenx-admin-skin.zenx-dark .zxmg-badge.warn{background:#4a3a17;color:#f5dfae}
+body.zenx-admin-skin.zenx-dark .zxmg-badge.bad{background:#4a2222;color:#f3c2c2}
+body.zenx-admin-skin.zenx-dark .zxmg-badge.muted{background:#374151;color:#e5e7eb}
+body.zenx-admin-skin.zenx-dark .zxmg-savebar{background:#232b36;border-color:#39434f;color:#e2e8f0}
+body.zenx-admin-skin.zenx-dark .zxmg-unsaved{color:#fde68a;background:#4a3a17}
 </style>
 </head>
 <body>
@@ -176,6 +198,10 @@ body.zenx-admin-skin.zenx-dark .zenx-pro-admin .form-control{background:#232b36;
 <p>Paid installer upgrades for The Floorum — featured listings, lead alerts,
 verified badges. Basic Floorum profiles stay free. Storefront page:
 <code>index.php?main_page=forum_pro</code> (linked as “Go Pro” in the Floorum nav).</p>
+<details class="zxmg-help"><summary>How It Works</summary><div>
+<p>Pro adds what installers pay for: Featured Listing (pinned above basic listings), Lead Alerts (message + email when a new open job matches their trades and radius), Verified Badge, or the Pro Bundle. Basic Floorum stays free.</p>
+<p>Edit plan title/price/days/perks below, then <strong>Create/link plan products for checkout</strong> so installers buy through ordinary store checkout. Paid orders containing a plan product activate automatically; buying again extends expiry. Manual activation below grants/extends any plan for comp, cash or phone sales. Featured/verified flags sync from active subscriptions.</p>
+</div></details>
 <?php if (!$floorumOk) { ?>
 <div class="card"><h3>zenX Floorum not installed</h3>
 <p>Forum Pro is a separate add-on and needs the free <b>zenX Floorum</b>
@@ -189,7 +215,7 @@ activation starts working once Floorum profiles exist.</p></div>
 </div>
 
 <div class="card"><h3>Settings</h3>
-<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>">
+<form method="post" data-zxmg-dirty action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>">
 <?php echo $tokenField; ?>
 <input type="hidden" name="pro_action" value="settings">
 <label class="check"><input type="checkbox" name="ZENX_FORUM_PRO_ENABLED" value="1"<?php
@@ -206,7 +232,7 @@ Forum Pro enabled</label>
 <label for="pro-cat">Plan products category name</label>
 <input class="form-control" type="text" id="pro-cat" name="ZENX_FORUM_PRO_CATEGORY_NAME"
  value="<?php echo $e(ZenxForumProManager::setting('ZENX_FORUM_PRO_CATEGORY_NAME')); ?>">
-<p style="margin-top:14px"><button type="submit" class="btn btn-primary">Save settings</button></p>
+<div class="zxmg-savebar"><button type="submit" class="btn btn-primary">Save settings</button><span class="zxmg-unsaved">Unsaved changes</span></div>
 </form>
 <form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>" style="display:inline-block">
 <?php echo $tokenField; ?><input type="hidden" name="pro_action" value="sync_products">
@@ -218,7 +244,7 @@ Forum Pro enabled</label>
 
 <div class="card"><h3>Plans &amp; pricing</h3>
 <?php foreach ($plans as $plan) { ?>
-<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>"
+<form method="post" data-zxmg-dirty action="<?php echo zen_href_link(FILENAME_ZENX_FORUM_PRO); ?>"
  style="border-bottom:1px solid #e3ebf4;padding:12px 0">
 <?php echo $tokenField; ?>
 <input type="hidden" name="pro_action" value="plan_save">
@@ -243,7 +269,7 @@ Forum Pro enabled</label>
 <label class="check"><input type="checkbox" name="lead_alerts" value="1"<?php echo (int)$plan['lead_alerts'] ? ' checked' : ''; ?>> Lead alerts</label>
 <label class="check"><input type="checkbox" name="verified" value="1"<?php echo (int)$plan['verified'] ? ' checked' : ''; ?>> Verified badge</label>
 <label class="check"><input type="checkbox" name="status" value="1"<?php echo (int)$plan['status'] ? ' checked' : ''; ?>> Plan active (shown on Go Pro page)</label>
-<p style="margin-top:10px"><button type="submit" class="btn btn-primary">Save plan</button></p>
+<div class="zxmg-savebar"><button type="submit" class="btn btn-primary">Save plan</button><span class="zxmg-unsaved">Unsaved changes</span></div>
 </form>
 <?php } ?>
 </div>
@@ -326,6 +352,16 @@ Featured/verified flags sync automatically.</p>
 <?php } ?>
 </div>
 </div>
+<script>
+(function(){var dirty=false;
+document.querySelectorAll('form[data-zxmg-dirty]').forEach(function(f){
+  function mark(){dirty=true;var u=f.querySelector('.zxmg-unsaved');if(u)u.classList.add('on');}
+  f.addEventListener('input',mark);f.addEventListener('change',mark);
+  f.addEventListener('submit',function(){dirty=false;});
+});
+window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue='';}});
+})();
+</script>
 <?php require DIR_WS_INCLUDES . 'footer.php'; ?>
 </body>
 </html>

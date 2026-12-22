@@ -46,7 +46,7 @@ plan products remain buyable from the Go Pro page.
 ## Install
 Requires the free **zenX Floorum** (ZenxFloorum) plugin. Copy
 `ZenxForumPro` into `zc_plugins/` (so the plugin lives at
-`zc_plugins/ZenxForumPro/v1.0.1/`), then Admin > Modules > Plugin
+`zc_plugins/ZenxForumPro/v1.0.2/`), then Admin > Modules > Plugin
 Manager > Install. Then Tools > zenX Forum Pro > Create/link plan
 products, and set your prices.
 
@@ -84,3 +84,6 @@ into Pro tables.
 ## License
 GPL-2.0.
 
+## v1.0.2 (2026-12-21)
+
+admin layout cleanup — How It Works help, sticky save bar and unsaved-changes warning on settings and plan forms. Layout only — no settings, data or behavior changes.
