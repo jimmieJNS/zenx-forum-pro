@@ -87,3 +87,7 @@ GPL-2.0.
 ## v1.0.2 (2026-12-21)
 
 admin layout cleanup — How It Works help, sticky save bar and unsaved-changes warning on settings and plan forms. Layout only — no settings, data or behavior changes.
+
+## v1.0.3 (2026-12-23)
+
+Compatibility widened to Zen Cart 2.0.0-2.2.3 (PHP 8.0+). Installer configuration key writes/deletes now fall back to direct DB writes on 2.0.0; still requires zenX Floorum. No settings or data changes; upgrade via Plugin Manager as usual and delete the old version folder afterwards.
