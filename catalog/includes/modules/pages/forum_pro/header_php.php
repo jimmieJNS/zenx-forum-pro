@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /**
  * zenX Forum Pro storefront page: plans, buy links (normal checkout),
  * and the logged-in installer's subscription status.

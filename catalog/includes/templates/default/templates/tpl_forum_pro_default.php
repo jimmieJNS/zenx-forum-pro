@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 $forumProCss = glob(DIR_FS_CATALOG
     . 'zc_plugins/ZenxForumPro/*/catalog/includes/templates/default/css/stylesheet_forum_pro.css');
 $forumProCssUrl = $forumProCss
